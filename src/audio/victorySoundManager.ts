@@ -266,6 +266,7 @@ class VictorySoundManager {
     }
 
     this.stopAll();
+    this.syncBusGains();
     this.activeSessionId = resultId;
     this.playedSessionIds.add(resultId);
     // Keep bounded history
@@ -351,7 +352,8 @@ class VictorySoundManager {
     this.activeTimers.clear();
 
     const ctx = this.busContext;
-    if (ctx && this.activeSources.size > 0) {
+    const hadActiveSources = this.activeSources.size > 0;
+    if (ctx && hadActiveSources) {
       const now = ctx.currentTime;
       const stopAt = now + 0.04;
       this.activeSources.forEach((src) => {
@@ -361,21 +363,20 @@ class VictorySoundManager {
           // Source already stopped
         }
       });
-    }
 
-    // Brief fade-and-restore on buses so skipping feels smooth
-    if (ctx && this.sfxBus && this.musicBus) {
-      const now = ctx.currentTime;
-      this.sfxBus.gain.cancelScheduledValues(now);
-      this.musicBus.gain.cancelScheduledValues(now);
-      this.sfxBus.gain.setTargetAtTime(0.0001, now, 0.012);
-      this.musicBus.gain.setTargetAtTime(0.0001, now, 0.012);
+      // Brief fade-and-restore on buses only when actively playing audio is cut short
+      if (this.sfxBus && this.musicBus) {
+        this.sfxBus.gain.cancelScheduledValues(now);
+        this.musicBus.gain.cancelScheduledValues(now);
+        this.sfxBus.gain.setTargetAtTime(0.0001, now, 0.012);
+        this.musicBus.gain.setTargetAtTime(0.0001, now, 0.012);
 
-      const restoreTimer = window.setTimeout(() => {
-        this.activeTimers.delete(restoreTimer);
-        this.syncBusGains();
-      }, 65);
-      this.activeTimers.add(restoreTimer);
+        const restoreTimer = window.setTimeout(() => {
+          this.activeTimers.delete(restoreTimer);
+          this.syncBusGains();
+        }, 65);
+        this.activeTimers.add(restoreTimer);
+      }
     }
 
     this.activeSources.clear();

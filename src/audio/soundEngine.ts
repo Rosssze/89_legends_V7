@@ -77,11 +77,16 @@ class SoundEngine {
         void this.ctx.resume().catch(() => {});
       }
       window.removeEventListener('pointerdown', handleUnlock, true);
+      window.removeEventListener('click', handleUnlock, true);
       window.removeEventListener('keydown', handleUnlock, true);
       window.removeEventListener('touchstart', handleUnlock, true);
     };
 
     window.addEventListener('pointerdown', handleUnlock, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('click', handleUnlock, {
       capture: true,
       passive: true,
     });
