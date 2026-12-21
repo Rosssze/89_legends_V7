@@ -1,0 +1,574 @@
+/* ==========================================================================
+   Animated Throwable Characters (Cake, Poo Poo, Banana)
+   ========================================================================== */
+
+.reaction-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: rgba(10, 22, 17, 0.92);
+  border: 1px solid rgba(232, 201, 126, 0.48);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.46);
+}
+
+.reaction-bar__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+  padding-left: 2px;
+}
+
+.reaction-bar__buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reaction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 5px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.reaction-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(232, 201, 126, 0.16);
+  border-color: rgba(232, 201, 126, 0.78);
+}
+
+.reaction-btn--selected {
+  background: rgba(232, 201, 126, 0.28);
+  border-color: var(--gold-bright);
+  color: #fff6dc;
+  box-shadow:
+    0 0 0 2px rgba(232, 201, 126, 0.38),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+  transform: translateY(-1px);
+}
+
+.reaction-btn__photo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  transform-origin: center bottom;
+}
+
+/* Lively idle + excited animations on picker thumbnails */
+.reaction-btn__photo--cake {
+  animation: cakeIdle 2.2s ease-in-out infinite;
+}
+.reaction-btn__photo--poop {
+  animation: poopIdle 1.6s ease-in-out infinite;
+}
+.reaction-btn__photo--banana {
+  animation: bananaIdle 1.9s ease-in-out infinite;
+}
+
+.reaction-btn:hover .reaction-btn__photo--cake,
+.reaction-btn--selected .reaction-btn__photo--cake {
+  animation: cakeExcited 0.55s ease-in-out infinite;
+}
+
+.reaction-btn:hover .reaction-btn__photo--poop,
+.reaction-btn--selected .reaction-btn__photo--poop {
+  animation: poopAngryStomp 0.45s ease-in-out infinite;
+}
+
+.reaction-btn:hover .reaction-btn__photo--banana,
+.reaction-btn--selected .reaction-btn__photo--banana {
+  animation: bananaPanic 0.36s ease-in-out infinite;
+}
+
+@keyframes cakeIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-3deg); }
+}
+
+@keyframes cakeExcited {
+  0%, 100% { transform: scale(1, 1) rotate(-4deg); }
+  45% { transform: scale(1.12, 0.9) translateY(-3px) rotate(5deg); }
+  75% { transform: scale(0.95, 1.08) translateY(0) rotate(-3deg); }
+}
+
+@keyframes poopIdle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.04, 0.96); }
+}
+
+@keyframes poopAngryStomp {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1.06, 0.92); }
+  35% { transform: translateY(-4px) rotate(-7deg) scale(0.96, 1.08); }
+  70% { transform: translateY(-3px) rotate(7deg) scale(1.02, 1.02); }
+}
+
+@keyframes bananaIdle {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes bananaPanic {
+  0%, 100% { transform: translate(0, 0) rotate(-9deg) scale(1.05); }
+  25% { transform: translate(-1.5px, -2px) rotate(8deg) scale(1.08); }
+  50% { transform: translate(1.5px, -1px) rotate(-8deg) scale(1.04); }
+  75% { transform: translate(-1px, -2px) rotate(10deg) scale(1.09); }
+}
+
+.reaction-throw-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #f4d88c;
+  background: linear-gradient(180deg, #e7c268 0%, #b98c32 100%);
+  color: #1a1204;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+  transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+}
+
+.reaction-throw-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.04);
+  filter: brightness(1.08);
+}
+
+.reaction-throw-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.reaction-throw-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}
+
+/* ==========================================================================
+   Flying Character Projectiles & Impact Explosions
+   ========================================================================== */
+
+.reaction-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  overflow: hidden;
+}
+
+.reaction-flight {
+  position: absolute;
+  left: calc(50% + var(--spread-x, 0px));
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.reaction-projectile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+.reaction-projectile__img {
+  display: block;
+  width: clamp(78px, 11vw, 108px);
+  height: clamp(78px, 11vw, 108px);
+  object-fit: contain;
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.58));
+}
+
+/* Distinct flight animations per character */
+.reaction-flight--to-top .reaction-projectile--cake {
+  animation: flyCakeTop 520ms cubic-bezier(0.2, 0.82, 0.36, 1) forwards;
+}
+.reaction-flight--to-bottom .reaction-projectile--cake {
+  animation: flyCakeBottom 520ms cubic-bezier(0.2, 0.82, 0.36, 1) forwards;
+}
+
+.reaction-flight--to-top .reaction-projectile--poop {
+  animation: flyPoopTop 540ms cubic-bezier(0.24, 0.78, 0.34, 1) forwards;
+}
+.reaction-flight--to-bottom .reaction-projectile--poop {
+  animation: flyPoopBottom 540ms cubic-bezier(0.24, 0.78, 0.34, 1) forwards;
+}
+
+.reaction-flight--to-top .reaction-projectile--banana {
+  animation: flyBananaTop 500ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+.reaction-flight--to-bottom .reaction-projectile--banana {
+  animation: flyBananaBottom 500ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+/* Cake: big festive pie-throw arc */
+@keyframes flyCakeTop {
+  0% { opacity: 0; transform: translate(-50%, 190px) scale(0.55) rotate(-25deg); }
+  18% { opacity: 1; }
+  56% { opacity: 1; transform: translate(-30%, -65px) scale(1.38) rotate(18deg); }
+  92% { opacity: 1; transform: translate(-50%, -210px) scale(1.15) rotate(-14deg); }
+  100% { opacity: 0; transform: translate(-50%, -220px) scale(1.55, 0.7) rotate(0deg); }
+}
+
+@keyframes flyCakeBottom {
+  0% { opacity: 0; transform: translate(-50%, -210px) scale(0.55) rotate(22deg); }
+  18% { opacity: 1; }
+  56% { opacity: 1; transform: translate(-70%, 10px) scale(1.38) rotate(-18deg); }
+  92% { opacity: 1; transform: translate(-50%, 185px) scale(1.15) rotate(12deg); }
+  100% { opacity: 0; transform: translate(-50%, 195px) scale(1.55, 0.7) rotate(0deg); }
+}
+
+/* Poo Poo: angry wobbling heavy lob */
+@keyframes flyPoopTop {
+  0% { opacity: 0; transform: translate(-50%, 195px) scale(0.6) rotate(-18deg); }
+  16% { opacity: 1; }
+  38% { opacity: 1; transform: translate(-65%, 20px) scale(1.25) rotate(24deg); }
+  68% { opacity: 1; transform: translate(-35%, -115px) scale(1.42) rotate(-28deg); }
+  92% { opacity: 1; transform: translate(-50%, -208px) scale(1.18) rotate(14deg); }
+  100% { opacity: 0; transform: translate(-50%, -218px) scale(1.5, 0.65) rotate(0deg); }
+}
+
+@keyframes flyPoopBottom {
+  0% { opacity: 0; transform: translate(-50%, -215px) scale(0.6) rotate(18deg); }
+  16% { opacity: 1; }
+  38% { opacity: 1; transform: translate(-35%, -55px) scale(1.25) rotate(-24deg); }
+  68% { opacity: 1; transform: translate(-65%, 95px) scale(1.42) rotate(28deg); }
+  92% { opacity: 1; transform: translate(-50%, 182px) scale(1.18) rotate(-14deg); }
+  100% { opacity: 0; transform: translate(-50%, 192px) scale(1.5, 0.65) rotate(0deg); }
+}
+
+/* Banana: wild 720deg spinning screaming boomerang */
+@keyframes flyBananaTop {
+  0% { opacity: 0; transform: translate(-50%, 190px) scale(0.6) rotate(0deg); }
+  15% { opacity: 1; }
+  55% { opacity: 1; transform: translate(-25%, -55px) scale(1.42) rotate(400deg); }
+  92% { opacity: 1; transform: translate(-50%, -208px) scale(1.15) rotate(720deg); }
+  100% { opacity: 0; transform: translate(-50%, -218px) scale(1.45) rotate(780deg); }
+}
+
+@keyframes flyBananaBottom {
+  0% { opacity: 0; transform: translate(-50%, -210px) scale(0.6) rotate(0deg); }
+  15% { opacity: 1; }
+  55% { opacity: 1; transform: translate(-75%, 15px) scale(1.42) rotate(-400deg); }
+  92% { opacity: 1; transform: translate(-50%, 185px) scale(1.15) rotate(-720deg); }
+  100% { opacity: 0; transform: translate(-50%, 195px) scale(1.45) rotate(-780deg); }
+}
+
+/* ==========================================================================
+   Impact Container (Shockwave + Particles + Squashed Character Callout)
+   ========================================================================== */
+
+.reaction-impact {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.reaction-flight--to-top .reaction-impact {
+  top: -195px;
+}
+
+.reaction-flight--to-bottom .reaction-impact {
+  top: 165px;
+}
+
+/* Expanding Comic Shockwave Ring */
+.reaction-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 4px solid var(--gold-bright);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+  animation: impactRing 680ms cubic-bezier(0.16, 1, 0.3, 1) 410ms forwards;
+}
+
+.reaction-ring--cake {
+  border-color: #ff9ec4;
+  box-shadow: 0 0 18px rgba(255, 158, 196, 0.75);
+}
+
+.reaction-ring--poop {
+  border-color: #b4d936;
+  box-shadow: 0 0 18px rgba(180, 217, 54, 0.75);
+}
+
+.reaction-ring--banana {
+  border-color: #ffe03b;
+  box-shadow: 0 0 20px rgba(255, 224, 59, 0.85);
+}
+
+@keyframes impactRing {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
+  18% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(5.4); border-width: 1px; }
+}
+
+/* 8 Radial Burst Particles (Frosting / Stink Clouds / Comic Stars) */
+.reaction-particles {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.reaction-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: particleExplode 920ms cubic-bezier(0.18, 0.9, 0.28, 1) calc(415ms + var(--p-delay, 0ms)) forwards;
+}
+
+/* Cake: Pink frosting drops, cream blobs, red berry dots */
+.reaction-particle--cake {
+  width: 15px;
+  height: 15px;
+  border-radius: 50% 42% 55% 48%;
+  background: #ff9ec4;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.reaction-particle--cake.reaction-particle--v1 {
+  width: 18px;
+  height: 12px;
+  background: #fff4e4;
+}
+.reaction-particle--cake.reaction-particle--v2 {
+  width: 12px;
+  height: 12px;
+  background: #e63946;
+}
+
+/* Poo Poo: Stinky green/yellow fume puffs & brown splats */
+.reaction-particle--poop {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 232, 62, 0.92) 0%, rgba(124, 158, 30, 0.55) 70%, transparent 100%);
+  filter: blur(1px);
+}
+.reaction-particle--poop.reaction-particle--v1 {
+  width: 14px;
+  height: 14px;
+  border-radius: 55% 40% 50% 45%;
+  background: #8a4b14;
+  filter: none;
+}
+.reaction-particle--poop.reaction-particle--v2 {
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle, rgba(242, 224, 72, 0.85) 0%, rgba(164, 198, 42, 0.4) 72%, transparent 100%);
+}
+
+/* Banana: Comic yellow stars & bright impact sparks */
+.reaction-particle--banana {
+  width: 18px;
+  height: 18px;
+  background: #ffe03b;
+  clip-path: polygon(50% 0%, 63% 35%, 100% 38%, 72% 60%, 82% 96%, 50% 75%, 18% 96%, 28% 60%, 0% 38%, 37% 35%);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+.reaction-particle--banana.reaction-particle--v1 {
+  width: 13px;
+  height: 13px;
+  background: #fff7b0;
+}
+.reaction-particle--banana.reaction-particle--v2 {
+  width: 15px;
+  height: 15px;
+  background: #ffaa1d;
+}
+
+@keyframes particleExplode {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.55), calc(-50% + var(--dy) * 0.55)) scale(1.25) rotate(calc(var(--rot) * 0.5));
+  }
+  70% {
+    opacity: 0.92;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx) * 1.18), calc(-50% + var(--dy) * 1.18 + 14px)) scale(0.4) rotate(calc(var(--rot) * 1.4));
+  }
+}
+
+/* Splat Pop Badge on Banker Impact */
+.reaction-splat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 16px 9px;
+  border-radius: 18px;
+  background: rgba(10, 22, 16, 0.92);
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  opacity: 0;
+  animation: splatPop 1.85s cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+}
+
+.reaction-splat--cake {
+  border-color: #ff9ec4;
+}
+
+.reaction-splat--poop {
+  border-color: #b4d936;
+}
+
+.reaction-splat--banana {
+  border-color: #ffe03b;
+}
+
+.reaction-splat__img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.52));
+  transform-origin: center bottom;
+}
+
+.reaction-splat__img--cake {
+  animation: impactSquashCake 0.72s ease-out 430ms 2;
+}
+.reaction-splat__img--poop {
+  animation: impactWobblePoop 0.52s ease-in-out 430ms 3;
+}
+.reaction-splat__img--banana {
+  animation: impactBoingBanana 0.56s ease-in-out 430ms 3;
+}
+
+@keyframes impactSquashCake {
+  0% { transform: scale(1.45, 0.58) rotate(-8deg); }
+  35% { transform: scale(0.86, 1.18) rotate(6deg); }
+  65% { transform: scale(1.08, 0.94) rotate(-3deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+@keyframes impactWobblePoop {
+  0%, 100% { transform: scale(1.08, 0.92) rotate(0deg); }
+  25% { transform: scale(0.94, 1.12) translateY(-5px) rotate(-10deg); }
+  50% { transform: scale(1.16, 0.84) translateY(2px) rotate(8deg); }
+  75% { transform: scale(0.96, 1.06) translateY(-3px) rotate(-6deg); }
+}
+
+@keyframes impactBoingBanana {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-18deg) scale(1.16, 0.86); }
+  45% { transform: rotate(16deg) scale(0.92, 1.14) translateY(-6px); }
+  70% { transform: rotate(-10deg) scale(1.06, 0.95); }
+}
+
+.reaction-splat__word {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.reaction-splat__from {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+@keyframes splatPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -45%) scale(0.35) rotate(-10deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -52%) scale(1.14) rotate(4deg);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.96) rotate(-2deg);
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -56%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -74%) scale(0.9);
+  }
+}
+
+@media (max-width: 640px) {
+  .reaction-bar {
+    gap: 5px;
+    padding: 5px 8px;
+  }
+
+  .reaction-bar__label {
+    font-size: 0.64rem;
+  }
+
+  .reaction-btn {
+    padding: 2px 8px 2px 4px;
+    font-size: 0.7rem;
+  }
+
+  .reaction-btn__photo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .reaction-throw-btn {
+    padding: 5px 10px;
+    font-size: 0.7rem;
+  }
+
+  .reaction-flight--to-top .reaction-impact {
+    top: -155px;
+  }
+
+  .reaction-flight--to-bottom .reaction-impact {
+    top: 120px;
+  }
+
+  .reaction-splat__img {
+    width: 60px;
+    height: 60px;
+  }
+}

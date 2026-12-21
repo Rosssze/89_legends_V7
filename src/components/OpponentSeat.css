@@ -1,0 +1,276 @@
+/* ==========================================================================
+   Opponent Seat Pod (scales cleanly for 2–10 players)
+   ========================================================================== */
+
+.opp-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(11, 24, 18, 0.82) 0%, rgba(7, 16, 12, 0.88) 100%);
+  border: 1px solid rgba(200, 162, 83, 0.22);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(6px);
+  min-width: 132px;
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.opp-seat--compact {
+  padding: 5px 7px;
+  gap: 4px;
+  min-width: 106px;
+  border-radius: 11px;
+}
+
+.opp-seat--banker {
+  border-color: rgba(232, 201, 126, 0.45);
+}
+
+.opp-seat--active {
+  border-color: var(--gold-bright);
+  transform: translateY(-2px);
+  animation: oppTurnPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes oppTurnPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(232, 201, 126, 0.35),
+      0 8px 20px rgba(0, 0, 0, 0.46);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(232, 201, 126, 0.24),
+      0 10px 24px rgba(232, 201, 126, 0.2);
+  }
+}
+
+.opp-seat--win {
+  border-color: rgba(94, 214, 146, 0.62);
+}
+
+.opp-seat--loss {
+  border-color: rgba(226, 98, 98, 0.55);
+}
+
+.opp-seat__header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.opp-seat__identity {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.opp-seat__name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 82px;
+}
+
+.opp-seat--compact .opp-seat__name {
+  font-size: 0.72rem;
+  max-width: 68px;
+}
+
+.opp-seat__score {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(200, 162, 83, 0.12);
+  flex-shrink: 0;
+  transition: color 200ms ease, background-color 200ms ease, transform 200ms ease;
+}
+
+.opp-seat__score--up {
+  color: #7df0a9;
+  background: rgba(94, 214, 146, 0.22);
+  transform: scale(1.08);
+}
+
+.opp-seat__score--down {
+  color: #ff9c9c;
+  background: rgba(226, 98, 98, 0.2);
+  transform: scale(0.95);
+}
+
+.opp-seat--compact .opp-seat__score {
+  font-size: 0.78rem;
+  padding: 1px 5px;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.role-chip--banker {
+  background: linear-gradient(180deg, #e8c97e 0%, #c0933d 100%);
+  color: #181005;
+}
+
+.role-chip--player {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Cards inside Opponent Seat */
+.opp-seat__cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--opp-card-w, 54px) * 1.4);
+  padding: 1px 2px;
+}
+
+.opp-seat__cards .playing-card {
+  --card-w: var(--opp-card-w, 54px);
+}
+
+.opp-seat__card-slot {
+  margin-left: calc(var(--opp-card-w, 54px) * -0.28);
+}
+
+.opp-seat__card-slot:first-child {
+  margin-left: 0;
+}
+
+.opp-seat__bet-waiting {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(232, 201, 126, 0.76);
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed rgba(200, 162, 83, 0.3);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.bet-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: rgba(200, 162, 83, 0.18);
+  color: var(--gold-bright);
+  border: 1px solid rgba(200, 162, 83, 0.35);
+  white-space: nowrap;
+}
+
+/* Footer: Hand Label & Delta Pill */
+.opp-seat__footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 20px;
+  flex-wrap: wrap;
+}
+
+.opp-seat__status {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.hand-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.hand-pill--natural {
+  background: rgba(200, 162, 83, 0.28);
+  color: var(--gold-bright);
+  border: 1px solid rgba(232, 201, 126, 0.55);
+}
+
+.hand-pill--special {
+  background: linear-gradient(180deg, rgba(164, 34, 48, 0.94) 0%, rgba(110, 18, 28, 0.98) 100%);
+  color: #fce8b2;
+  border: 1px solid rgba(232, 201, 126, 0.78);
+}
+
+.delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.delta-pill--win {
+  background: rgba(46, 160, 96, 0.26);
+  color: #7ee8ab;
+  border: 1px solid rgba(94, 214, 146, 0.45);
+}
+
+.delta-pill--loss {
+  background: rgba(196, 54, 54, 0.26);
+  color: #ff9c9c;
+  border: 1px solid rgba(226, 98, 98, 0.45);
+}
+
+.delta-pill--tie {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .opp-seat {
+    min-width: 96px;
+    padding: 5px 6px;
+    gap: 3px;
+  }
+
+  .opp-seat__name {
+    font-size: 0.7rem;
+    max-width: 60px;
+  }
+
+  .role-chip {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+  }
+
+  .hand-pill,
+  .delta-pill {
+    font-size: 0.62rem;
+    padding: 1px 5px;
+  }
+}
