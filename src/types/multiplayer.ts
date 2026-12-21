@@ -26,6 +26,23 @@ export interface MultiplayerPlayer {
   hand: CardData[];
 }
 
+export interface MultiplayerRoundResult {
+  resultId: string;
+  roundNumber: number;
+  winnerId: string;
+  winnerName: string;
+  winnerRole: PlayerRole;
+  roundDelta: number;
+  finalScore: number;
+  handLabel: string | null;
+  resultNote: string | null;
+  isTwoFaceCards: boolean;
+  isNatural89: boolean;
+  multiplier: number;
+  bankerFullSweep: boolean;
+  winningCards: CardData[];
+}
+
 export interface MultiplayerRoomState {
   code: string;
   hostId: string;
@@ -37,5 +54,6 @@ export interface MultiplayerRoomState {
   activePlayerId: string | null;
   statusMessage: string;
   bankerInstantOpened: boolean;
+  roundResult?: MultiplayerRoundResult | null;
   players: MultiplayerPlayer[];
 }

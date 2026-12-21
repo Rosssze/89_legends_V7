@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CardData,
   Player,
@@ -19,12 +19,18 @@ import {
 } from '../game/rules89';
 import { getSocket } from '../network/socketClient';
 import { soundEngine } from '../audio/soundEngine';
+import { victorySoundManager } from '../audio/victorySoundManager';
 import { PlayingCard } from './PlayingCard';
 import { PlayerBadge } from './PlayerBadge';
 import { OpponentSeat } from './OpponentSeat';
 import { RulesModal } from './RulesModal';
 import { ReactionBar, ReactionOverlay } from './ReactionOverlay';
-import { VictoryCelebration } from './VictoryCelebration';
+import {
+  VictoryCelebration,
+  buildMultiplayerVictoryPayload,
+  type VictoryPayload,
+} from './VictoryCelebration';
+import { AudioControls } from './AudioControls';
 import './GameTable.css';
 import './OnlineRoom.css';
 
@@ -80,11 +86,36 @@ function toSeatPlayer(mp: MultiplayerPlayer, isMe: boolean): Player {
   };
 }
 
+const SEEN_VICTORY_STORAGE_KEY = '89_legends_seen_victory_ids';
+
+function loadSeenVictoryIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.sessionStorage.getItem(SEEN_VICTORY_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenVictoryIds(ids: Set<string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = Array.from(ids).slice(-35);
+    window.sessionStorage.setItem(
+      SEEN_VICTORY_STORAGE_KEY,
+      JSON.stringify(trimmed)
+    );
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
 export const OnlineRoom: React.FC<OnlineRoomProps> = ({
   initialRoom,
   mySocketId,
-  isMuted,
-  onToggleMute,
   onLeaveRoom,
 }) => {
   const [room, setRoom] = useState<MultiplayerRoomState>(initialRoom);
@@ -94,7 +125,10 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
   const [reactions, setReactions] = useState<ReactionEvent[]>([]);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isActionLock, setIsActionLock] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [victoryPayload, setVictoryPayload] = useState<VictoryPayload | null>(null);
+
+  const seenVictoryIdsRef = useRef<Set<string>>(loadSeenVictoryIds());
+  const suppressNextShowdownCueRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (room.phase !== 'betting' || !room.betDeadline) return;
@@ -112,23 +146,51 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
   useEffect(() => {
     const socket = getSocket();
 
+    const maybeTriggerServerVictory = (
+      nextRoom: MultiplayerRoomState,
+      isReconnectSnapshot: boolean
+    ) => {
+      if (nextRoom.phase !== 'showdown') {
+        suppressNextShowdownCueRef.current = false;
+        setVictoryPayload(null);
+        victorySoundManager.stopAll();
+        return;
+      }
+
+      const payload = buildMultiplayerVictoryPayload(nextRoom, mySocketId);
+      if (!payload) {
+        suppressNextShowdownCueRef.current = false;
+        return;
+      }
+
+      // Prevent duplicate playback or unexpected restart on reconnect / repeated room_state
+      if (seenVictoryIdsRef.current.has(payload.resultId)) {
+        suppressNextShowdownCueRef.current = true;
+        return;
+      }
+
+      // If reconnecting into an already-settled showdown, mark seen without unexpectedly restarting
+      if (isReconnectSnapshot) {
+        seenVictoryIdsRef.current.add(payload.resultId);
+        saveSeenVictoryIds(seenVictoryIdsRef.current);
+        return;
+      }
+
+      seenVictoryIdsRef.current.add(payload.resultId);
+      saveSeenVictoryIds(seenVictoryIdsRef.current);
+      suppressNextShowdownCueRef.current = true;
+      setVictoryPayload(payload);
+    };
+
     const handleRoomState = (nextRoom: MultiplayerRoomState) => {
       if (nextRoom.betDeadline) {
         setNowMs(Date.now());
       }
-      setRoom((prev) => {
-        if (prev.phase !== 'showdown' && nextRoom.phase === 'showdown') {
-          const mySeat = nextRoom.players.find((p) => p.id === mySocketId);
-          if ((mySeat?.lastRoundDelta ?? 0) > 0) {
-            setShowVictory(true);
-            window.setTimeout(() => setShowVictory(false), 2250);
-          }
-        }
-        return nextRoom;
-      });
+      setRoom(nextRoom);
+      maybeTriggerServerVictory(nextRoom, false);
+
       if (nextRoom.phase !== 'showdown') {
         setReactions([]);
-        setShowVictory(false);
       }
       if (nextRoom.phase === 'betting') {
         setSelectedCardId(null);
@@ -140,7 +202,11 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
       if (payload.type === 'shuffle') soundEngine.playShuffle();
       else if (payload.type === 'deal') soundEngine.playCardDeal();
       else if (payload.type === 'click') soundEngine.playButtonClick();
-      else if (payload.type === 'showdown') soundEngine.playShowdownCue(true);
+      else if (payload.type === 'showdown') {
+        if (!suppressNextShowdownCueRef.current) {
+          soundEngine.playShowdownCue(false);
+        }
+      }
     };
 
     const handleReaction = (payload: {
@@ -174,6 +240,7 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
               setNowMs(Date.now());
             }
             setRoom(res.room);
+            maybeTriggerServerVictory(res.room, true);
           }
         }
       );
@@ -201,6 +268,7 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
       socket.off('reaction_event', handleReaction);
       socket.off('connect', attemptRejoin);
       document.removeEventListener('visibilitychange', handleVisibility);
+      victorySoundManager.stopAll();
     };
   }, [initialRoom.code, mySocketId]);
 
@@ -235,6 +303,8 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
 
   const handleLeave = () => {
     soundEngine.playButtonClick();
+    victorySoundManager.stopAll();
+    setVictoryPayload(null);
     getSocket().emit('leave_room');
     onLeaveRoom();
   };
@@ -301,16 +371,7 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
             >
               <span>Rules</span>
             </button>
-            <button
-              id="mute-toggle-btn"
-              type="button"
-              className="btn-table-control"
-              onClick={onToggleMute}
-              aria-pressed={isMuted}
-            >
-              <span aria-hidden="true">{isMuted ? '🔇' : '🔊'}</span>
-              <span className="btn-label">{isMuted ? 'Muted' : 'Sound'}</span>
-            </button>
+            <AudioControls buttonId="mute-toggle-btn" />
             <button
               id="leave-room-btn"
               type="button"
@@ -499,16 +560,7 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
             <span>Rules</span>
           </button>
 
-          <button
-            id="mute-toggle-btn"
-            type="button"
-            className="btn-table-control"
-            onClick={onToggleMute}
-            aria-pressed={isMuted}
-          >
-            <span aria-hidden="true">{isMuted ? '🔇' : '🔊'}</span>
-            <span className="btn-label">{isMuted ? 'Muted' : 'Sound'}</span>
-          </button>
+          <AudioControls buttonId="mute-toggle-btn" />
 
           {isHost && (
             <button
@@ -807,11 +859,10 @@ export const OnlineRoom: React.FC<OnlineRoomProps> = ({
               </div>
             </section>
 
-            {/* Winning Celebration (< 3s) */}
+            {/* Premium Multi-Level Victory Celebration (Server-Confirmed) */}
             <VictoryCelebration
-              visible={showVictory && room.phase === 'showdown'}
-              delta={mySeatPlayer?.lastRoundDelta ?? 0}
-              note={mySeatPlayer?.lastResultNote ?? null}
+              payload={room.phase === 'showdown' ? victoryPayload : null}
+              onContinue={() => setVictoryPayload(null)}
             />
 
             {/* Flying Cakes / Poop / Bananas Overlay */}

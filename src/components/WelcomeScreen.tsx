@@ -9,6 +9,7 @@ import {
 import { soundEngine } from '../audio/soundEngine';
 import { PlayingCard } from './PlayingCard';
 import { RulesModal } from './RulesModal';
+import { AudioControls } from './AudioControls';
 import './WelcomeScreen.css';
 
 interface WelcomeScreenProps {
@@ -31,8 +32,6 @@ type ServerStatus = 'connecting' | 'connected' | 'offline';
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   initialConfig,
   initialRoomCode,
-  isMuted,
-  onToggleMute,
   onStartSolo,
   onEnterOnlineRoom,
 }) => {
@@ -169,19 +168,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <main className="welcome-screen">
-      {/* Top-right Sound Mute Toggle */}
+      {/* Top-right Sound & Audio Mixer Controls */}
       <div className="welcome-screen__top-bar">
-        <button
-          id="welcome-mute-btn"
-          type="button"
-          className="btn-table-control"
-          onClick={onToggleMute}
-          aria-pressed={isMuted}
-          aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-        >
-          <span aria-hidden="true">{isMuted ? '🔇' : '🔊'}</span>
-          <span>{isMuted ? 'Muted' : 'Sound On'}</span>
-        </button>
+        <AudioControls buttonId="welcome-mute-btn" />
       </div>
 
       {/* Casino Table Framed Welcome Card */}

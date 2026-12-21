@@ -198,6 +198,7 @@ export function serializeRoomForViewer(room, viewerId) {
     bankerIndex: room.bankerIndex,
     betDeadline: room.betDeadline ?? null,
     bankerInstantOpened: Boolean(room.bankerInstantOpened),
+    roundResult: room.phase === 'showdown' ? (room.roundResult ?? null) : null,
     activePlayerId:
       room.activePlayerIndex !== null && room.players[room.activePlayerIndex]
         ? room.players[room.activePlayerIndex].id
