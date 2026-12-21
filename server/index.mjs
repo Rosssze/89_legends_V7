@@ -167,6 +167,7 @@ function enterBettingPhase(room, resetCash = false) {
   room.phase = 'betting';
   room.activePlayerIndex = null;
   room.bankerInstantOpened = false;
+  room.roundResult = null;
 
   room.players.forEach((p) => {
     const startCash = p.role === 'banker' ? STARTING_BANKER_CASH : STARTING_PLAYER_CASH;
@@ -453,6 +454,60 @@ function settleShowdown(room, statusPrefix = '') {
 
   room.phase = 'showdown';
   room.activePlayerIndex = null;
+  room.settlementSeq = (room.settlementSeq || 0) + 1;
+
+  // Read-only authoritative winner summary for synchronized celebration UI (never alters scoring)
+  const positiveWinners = room.players.filter((p) => (p.lastRoundDelta || 0) > 0);
+  if (positiveWinners.length > 0) {
+    const topWinner = [...positiveWinners].sort((a, b) => {
+      const deltaDiff = (b.lastRoundDelta || 0) - (a.lastRoundDelta || 0);
+      if (deltaDiff !== 0) return deltaDiff;
+
+      const evalA = a.hand.length >= 2 ? evaluateHand(a.hand) : null;
+      const evalB = b.hand.length >= 2 ? evaluateHand(b.hand) : null;
+      const rankA =
+        (evalA?.isTwoFaceCards ? 100 : 0) +
+        (evalA?.multiplier || 1) * 15 +
+        (evalA?.isNatural89 ? 10 : 0) +
+        (evalA?.points || 0);
+      const rankB =
+        (evalB?.isTwoFaceCards ? 100 : 0) +
+        (evalB?.multiplier || 1) * 15 +
+        (evalB?.isNatural89 ? 10 : 0) +
+        (evalB?.points || 0);
+      if (rankB !== rankA) return rankB - rankA;
+
+      if (a.role !== b.role) return a.role === 'banker' ? -1 : 1;
+      return 0;
+    })[0];
+
+    const winnerEval = topWinner.hand.length >= 2 ? evaluateHand(topWinner.hand) : null;
+    const bankerFullSweep =
+      topWinner.role === 'banker' &&
+      losses === 0 &&
+      wins >= 2 &&
+      room.players.length >= 3;
+
+    room.roundResult = {
+      resultId: `${room.code}-r${room.roundNumber}-s${room.settlementSeq}`,
+      roundNumber: room.roundNumber,
+      winnerId: topWinner.id,
+      winnerName: topWinner.name,
+      winnerRole: topWinner.role,
+      roundDelta: topWinner.lastRoundDelta,
+      finalScore: topWinner.score,
+      handLabel: winnerEval?.label ?? topWinner.lastResultNote ?? null,
+      resultNote: topWinner.lastResultNote ?? null,
+      isTwoFaceCards: Boolean(winnerEval?.isTwoFaceCards),
+      isNatural89: Boolean(winnerEval?.isNatural89),
+      multiplier: winnerEval?.multiplier ?? 1,
+      bankerFullSweep,
+      winningCards: topWinner.hand.map((c) => ({ ...c, faceUp: true })),
+    };
+  } else {
+    room.roundResult = null;
+  }
+
   room.statusMessage = `${statusPrefix}Round ${room.roundNumber} complete! Banker (${banker.name}): ${formatSignedMoney(bankerNetDelta)}.`;
   broadcastRoom(room, 'sfx', { type: 'showdown' });
 }
@@ -501,6 +556,7 @@ function permanentlyRemovePlayer(code, playerId) {
     clearRoomTimers(room);
     room.phase = 'lobby';
     room.activePlayerIndex = null;
+    room.roundResult = null;
     room.statusMessage = 'Waiting for at least 2 players to start.';
     broadcastRoom(room);
     return;
@@ -554,6 +610,8 @@ io.on('connection', (socket) => {
       players: [hostSeat],
       bankerIndex: 0,
       activePlayerIndex: null,
+      settlementSeq: 0,
+      roundResult: null,
       statusMessage: 'Share the room code or invite link with friends!',
       timers: [],
     };

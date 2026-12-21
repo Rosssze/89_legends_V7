@@ -25,12 +25,18 @@ import {
   shouldAiDrawThirdCard,
 } from '../game/rules89';
 import { soundEngine } from '../audio/soundEngine';
+import { victorySoundManager } from '../audio/victorySoundManager';
 import { PlayingCard } from './PlayingCard';
 import { PlayerBadge } from './PlayerBadge';
 import { OpponentSeat } from './OpponentSeat';
 import { RulesModal } from './RulesModal';
 import { ReactionBar, ReactionOverlay } from './ReactionOverlay';
-import { VictoryCelebration } from './VictoryCelebration';
+import {
+  VictoryCelebration,
+  buildSoloVictoryPayload,
+  type VictoryPayload,
+} from './VictoryCelebration';
+import { AudioControls } from './AudioControls';
 import './GameTable.css';
 
 interface GameTableProps {
@@ -69,8 +75,6 @@ function getOpponentDensityTier(oppCount: number): string {
 
 export const GameTable: React.FC<GameTableProps> = ({
   config,
-  isMuted,
-  onToggleMute,
   onReturnToWelcome,
 }) => {
   const [table, setTable] = useState<TableState>(() =>
@@ -85,10 +89,12 @@ export const GameTable: React.FC<GameTableProps> = ({
   const [reactions, setReactions] = useState<ReactionEvent[]>([]);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isActionLock, setIsActionLock] = useState(false);
-  const [showVictory, setShowVictory] = useState(false);
+  const [victoryPayload, setVictoryPayload] = useState<VictoryPayload | null>(null);
 
   const timersRef = useRef<number[]>([]);
   const lastShowdownRoundRef = useRef<number>(0);
+  const matchSessionRef = useRef<string>(`m-${Date.now()}`);
+  const seenVictoryIdsRef = useRef<Set<string>>(new Set());
 
   const clearScheduledTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -258,7 +264,8 @@ export const GameTable: React.FC<GameTableProps> = ({
   }, [table.phase, table.activePlayerIndex, table.players]);
 
   /**
-   * Plays a gentle showdown chime once per completed round and triggers <3s win celebration.
+   * Triggers the multi-level victory celebration once per completed winning round
+   * (or plays a gentle cue on loss/tie without overlapping celebration audio).
    */
   useEffect(() => {
     if (
@@ -266,16 +273,18 @@ export const GameTable: React.FC<GameTableProps> = ({
       lastShowdownRoundRef.current !== table.roundNumber
     ) {
       lastShowdownRoundRef.current = table.roundNumber;
-      const humanDelta = table.players[0]?.lastRoundDelta ?? 0;
-      soundEngine.playShowdownCue(humanDelta >= 0);
+      const payload = buildSoloVictoryPayload(table, matchSessionRef.current);
 
-      if (humanDelta > 0) {
-        const startT = window.setTimeout(() => setShowVictory(true), 40);
-        const endT = window.setTimeout(() => setShowVictory(false), 2280);
-        timersRef.current.push(startT, endT);
+      if (payload && !seenVictoryIdsRef.current.has(payload.resultId)) {
+        seenVictoryIdsRef.current.add(payload.resultId);
+        const startT = window.setTimeout(() => setVictoryPayload(payload), 60);
+        timersRef.current.push(startT);
+      } else {
+        const humanDelta = table.players[0]?.lastRoundDelta ?? 0;
+        soundEngine.playShowdownCue(humanDelta >= 0);
       }
     }
-  }, [table.phase, table.roundNumber, table.players]);
+  }, [table]);
 
   const handleSetBet = (amount: number) => {
     if (table.phase !== 'betting') return;
@@ -330,8 +339,10 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const handleNextRound = () => {
     soundEngine.playButtonClick();
+    victorySoundManager.stopAll();
     clearScheduledTimers();
     lastShowdownRoundRef.current = 0;
+    setVictoryPayload(null);
     setSelectedCardId(null);
     setIsActionLock(false);
     setBetSecondsLeft(10);
@@ -343,8 +354,12 @@ export const GameTable: React.FC<GameTableProps> = ({
 
   const handleRestartGame = () => {
     soundEngine.playButtonClick();
+    victorySoundManager.stopAll();
     clearScheduledTimers();
     lastShowdownRoundRef.current = 0;
+    matchSessionRef.current = `m-${Date.now()}`;
+    seenVictoryIdsRef.current.clear();
+    setVictoryPayload(null);
     setDealSession(0);
     setSelectedCardId(null);
     setIsActionLock(false);
@@ -406,17 +421,7 @@ export const GameTable: React.FC<GameTableProps> = ({
             <span>Rules</span>
           </button>
 
-          <button
-            id="mute-toggle-btn"
-            type="button"
-            className="btn-table-control"
-            onClick={onToggleMute}
-            aria-pressed={isMuted}
-            aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-          >
-            <span aria-hidden="true">{isMuted ? '🔇' : '🔊'}</span>
-            <span className="btn-label">{isMuted ? 'Muted' : 'Sound'}</span>
-          </button>
+          <AudioControls buttonId="mute-toggle-btn" />
 
           <button
             id="restart-game-btn"
@@ -675,7 +680,7 @@ export const GameTable: React.FC<GameTableProps> = ({
                           className="btn-gold btn-action"
                           onClick={() => {
                             setReactions([]);
-                            setShowVictory(false);
+                            setVictoryPayload(null);
                             handleNextRound();
                           }}
                         >
@@ -688,11 +693,10 @@ export const GameTable: React.FC<GameTableProps> = ({
               </div>
             </section>
 
-            {/* Winning Celebration (< 3s) */}
+            {/* Premium Multi-Level Victory Celebration */}
             <VictoryCelebration
-              visible={showVictory && table.phase === 'showdown'}
-              delta={humanPlayer.lastRoundDelta ?? 0}
-              note={humanPlayer.lastResultNote}
+              payload={table.phase === 'showdown' ? victoryPayload : null}
+              onContinue={() => setVictoryPayload(null)}
             />
 
             {/* Flying Cakes / Poop / Bananas Overlay */}
